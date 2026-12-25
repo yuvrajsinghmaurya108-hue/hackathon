@@ -57,7 +57,7 @@ To use OpenAI, copy `backend/.env.example` to `backend/.env`, set `OPENAI_API_KE
 | `OPENAI_MODEL` | Model to use. It must support images and structured outputs. |
 | `ALLOWED_HOSTS` | Approved sites, separated by commas. `*` allows any public site. |
 | `SHOW_BROWSER` | `true` shows the browser while tests run. |
-| `PORT` | Backend port. If you change it, also change `frontend/vite.config.ts`. |
+| `PORT` | Backend port. If you change it, also change `BACKEND_URL` in `frontend/.env`. |
 
 ## Demo
 
