@@ -34,6 +34,17 @@ npm run dev
 
 Open http://localhost:5173.
 
+## Settings
+
+In `backend`, copy `.env.example` to `.env`, fill in your values, and restart the backend. The app also starts without a `.env` file, in demo mode.
+
+```
+cd backend
+cp .env.example .env
+```
+
+The Gemini, database and login settings are placeholders until those features are added.
+
 ## Turn on AI
 
 Without an API key, the app runs in **demo mode**: test cases come from built-in templates, but they still run for real.
