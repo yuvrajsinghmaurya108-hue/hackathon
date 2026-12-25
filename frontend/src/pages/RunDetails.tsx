@@ -4,6 +4,14 @@ import Progress from '../components/Progress.tsx';
 import Report from '../components/Report.tsx';
 import type { Run } from '../types.ts';
 
+/** Opens the browser's print window, where the report can be saved as a PDF. */
+function printReport(run: Run) {
+  const title = document.title;
+  document.title = `TestPilot report ${new URL(run.url).hostname} ${run.startedAt.slice(0, 10)}`; // suggested file name
+  window.print();
+  document.title = title;
+}
+
 /** Shows one run, and follows it while it is still running. */
 export default function RunDetails({ runId }: { runId: string }) {
   const [run, setRun] = useState<Run | null>(null);
@@ -39,8 +47,12 @@ export default function RunDetails({ runId }: { runId: string }) {
         <div>
           <h1>Test run</h1>
           {run && <p className="muted">{run.objective}</p>}
+          {run && <p className="muted">Started {new Date(run.startedAt).toLocaleString()}</p>}
         </div>
-        <a className="link" href="#/history">Back to history</a>
+        <div className="page-actions">
+          <a className="link" href="#/history">Back to history</a>
+          {run && run.status !== 'running' && <button className="primary" type="button" onClick={() => printReport(run)}>Download PDF</button>}
+        </div>
       </div>
       {error && <p className="notice notice-bad" role="alert">{error}</p>}
       {!run && !error && <p className="muted" role="status">Loading</p>}
