@@ -1,4 +1,12 @@
-import type { Health, Run, StartRunInput } from './types.ts';
+import type {
+  Health,
+  LoginInput,
+  RegisterInput,
+  Run,
+  RunSummary,
+  StartRunInput,
+  User,
+} from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -33,3 +41,26 @@ export const startRun = (body: StartRunInput) =>
     body: JSON.stringify(body),
   });
 export const screenshotUrl = (runId: string, file: string) => `/api/runs/${runId}/screenshots/${file}`;
+
+export const register = (body: RegisterInput) =>
+  request<User>('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+export const login = (body: LoginInput) =>
+  request<User>('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+export const logout = () =>
+  request<{ ok: boolean }>('/auth/logout', {
+    method: 'POST',
+  });
+
+export const getMe = () => request<User>('/auth/me');
+
+export const listRuns = () => request<RunSummary[]>('/runs');

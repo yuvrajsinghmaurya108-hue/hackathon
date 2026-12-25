@@ -82,3 +82,34 @@ export interface Health {
   aiMode: AiSource;
   allowedHosts: string[];
 }
+
+export type Role = 'ADMIN' | 'TESTER';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput extends LoginInput {
+  name: string;
+}
+
+export interface RunSummary {
+  id: string;
+  url: string;
+  objective: string;
+  status: Run['status'];
+  startedAt: string;
+  finishedAt: string | null;
+  planned: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+}
