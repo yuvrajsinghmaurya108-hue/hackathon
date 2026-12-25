@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { config } from './config.ts';
+import { createAuthRouter } from './routes/auth.ts';
 import { runsRouter } from './routes/runs.ts';
 import { aiMode } from './services/ai/index.ts';
 import { UserError } from './services/urlPolicy.ts';
@@ -14,6 +15,13 @@ app.get('/api/health', (req, res) => {
   res.json(health);
 });
 app.use('/api/runs', runsRouter);
+
+// Login needs the database. Without DATABASE_URL the app still starts, without login.
+if (config.databaseUrl) {
+  const { prisma } = await import('./services/db.ts');
+  app.use('/api/auth', createAuthRouter(prisma.user));
+}
+
 app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
 
 const handleError: ErrorRequestHandler = (error, req, res, next) => {

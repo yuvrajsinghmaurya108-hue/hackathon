@@ -15,6 +15,7 @@ export const config = {
     .split(',')
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean),
+  jwtSecret: env.JWT_SECRET?.trim() || '',
   showBrowser: env.SHOW_BROWSER === 'true',
   databaseUrl: env.DATABASE_URL?.trim() || '',
   runsDir: path.join(root, 'runs'),

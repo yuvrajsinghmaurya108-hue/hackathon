@@ -7,17 +7,23 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "setup": "npm install && playwright install chromium",
+    "setup": "npm install && prisma7 generate && playwright install chromium",
     "start": "node server.ts",
     "dev": "node --watch server.ts",
     "test": "node --test",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "db:generate": "prisma7 generate",
+    "db:migrate": "prisma7 migrate dev",
+    "db:studio": "prisma7 studio",
+    "create-admin": "node scripts/createAdmin.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "ipaddr.js": "^2.5.0",
+    "jsonwebtoken": "^9.0.3",
     "openai": "^7.82.1",
     "playwright": "^1.66.1",
     "zod": "^4.6.7"
@@ -25,6 +31,7 @@
   "devDependencies": {
     "@prisma/prisma7": "^7.10.1",
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.5",
     "typescript": "^7.1.2"
   }
