@@ -1,7 +1,10 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { config } from './config.ts';
+import { requireAuth, requireRole } from './middleware/auth.ts';
 import { createAuthRouter } from './routes/auth.ts';
+import { projectsRouter } from './routes/projects.ts';
 import { runsRouter } from './routes/runs.ts';
+import { usersRouter } from './routes/users.ts';
 import { aiMode } from './services/ai/index.ts';
 import { UserError } from './services/urlPolicy.ts';
 import type { Health } from './types.ts';
@@ -14,12 +17,17 @@ app.get('/api/health', (req, res) => {
   const health: Health = { ok: true, aiMode, allowedHosts: config.allowedHosts };
   res.json(health);
 });
-app.use('/api/runs', runsRouter);
 
-// Login needs the database. Without DATABASE_URL the app still starts, without login.
+// Accounts need the database. Without DATABASE_URL the app runs without login, history or projects.
 if (config.databaseUrl) {
   const { prisma } = await import('./services/db.ts');
+  const auth = requireAuth(prisma.user);
   app.use('/api/auth', createAuthRouter(prisma.user));
+  app.use('/api/runs', auth, runsRouter);
+  app.use('/api/projects', auth, projectsRouter);
+  app.use('/api/users', auth, requireRole('ADMIN'), usersRouter);
+} else {
+  app.use('/api/runs', runsRouter);
 }
 
 app.use((req, res) => res.status(404).json({ error: 'Not found.' }));

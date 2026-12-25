@@ -43,18 +43,23 @@ cd backend
 cp .env.example .env
 ```
 
-The Gemini, database and login settings are placeholders until those features are added.
+To use accounts, projects and test history, set `DATABASE_URL` and `JWT_SECRET`. Without `DATABASE_URL`, the app runs without login and keeps runs only until the backend restarts.
+
+Everyone who registers is a tester and sees only their own runs. To create an admin, who sees all runs and users, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` and run `npm run create-admin` in `backend`.
 
 ## Turn on AI
 
 Without an API key, the app runs in **demo mode**: test cases come from built-in templates, but they still run for real.
 
-To use OpenAI, copy `backend/.env.example` to `backend/.env`, set `OPENAI_API_KEY`, and restart the backend. The label at the top right changes to "AI connected". Never commit `.env`.
+To use Gemini, set `GEMINI_API_KEY` in `backend/.env` and restart the backend. The label at the top right changes to "AI connected". Never commit `.env`.
 
 | Setting | Purpose |
 |---|---|
-| `OPENAI_API_KEY` | Turns on AI. Leave empty for demo mode. |
-| `OPENAI_MODEL` | Model to use. It must support images and structured outputs. |
+| `GEMINI_API_KEY` | Turns on Gemini. |
+| `GEMINI_MODEL` | Gemini model to use. If it is busy, the app uses `gemini-3.5-flash-lite`. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Used only when there is no Gemini key. |
+| `DATABASE_URL` | Neon PostgreSQL connection, for accounts and history. |
+| `JWT_SECRET` | Signs logins. At least 32 characters. |
 | `ALLOWED_HOSTS` | Approved sites, separated by commas. `*` allows any public site. |
 | `SHOW_BROWSER` | `true` shows the browser while tests run. |
 | `PORT` | Backend port. If you change it, also change `BACKEND_URL` in `frontend/.env`. |
@@ -87,7 +92,10 @@ backend/
   server.ts             API server
   config.ts             settings
   types.ts              types shared with the frontend
-  routes/runs.ts        start a run, read a run, get a screenshot
+  routes/               login, runs, projects, users
+  middleware/auth.ts    login and role checks
+  prisma/               database tables and migrations
+  scripts/              create the admin
   services/
     runManager.ts       explore, plan, test, review
     explorer.ts         reads pages
@@ -96,11 +104,13 @@ backend/
     urlPolicy.ts        approved sites and private address checks
     safeProxy.ts        applies those checks to all browser traffic
     browser.ts          starts Chromium
-    ai/                 OpenAI provider, demo provider, fallback
+    ai/                 Gemini, OpenAI and demo providers, fallback
+    auth.ts, db.ts      passwords, login cookie, database client
+    runStore.ts         saves and loads runs
   tests/
 frontend/src/
   App.tsx, api.ts, styles.css
-  pages/Dashboard.tsx
+  pages/                login, register, new test, run, history, projects, users
   components/           form, progress, report
 ```
 
@@ -110,7 +120,7 @@ Run the backend tests with `npm test` in `backend`. Check types with `npm run ty
 
 - Exploration does not log in, so the AI cannot see pages behind a login when it plans tests.
 - A failed or blocked test can be caused by a wrong test, not only by a website bug. Check the screenshot.
-- One run at a time. Runs disappear from the app when the backend restarts, but reports stay in `backend/runs`.
+- One run at a time. Screenshots stay on the computer that ran the test, so other computers show the report without them.
 - No CAPTCHA, file upload, or visual design checks.
 - Tests can submit forms, so use practice or staging sites.
-- With AI on, page content, the objective and failure screenshots are sent to OpenAI. The objective is also saved in `backend/runs`. Use test accounts only.
+- With AI on, page content, the objective and failure screenshots are sent to the AI provider. The objective is also saved in `backend/runs`. Use test accounts only.

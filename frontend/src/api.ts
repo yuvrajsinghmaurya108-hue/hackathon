@@ -1,11 +1,5 @@
 import type {
-  Health,
-  LoginInput,
-  RegisterInput,
-  Run,
-  RunSummary,
-  StartRunInput,
-  User,
+  Health, LoginInput, Project, ProjectInput, RegisterInput, Run, RunSummary, StartRunInput, User, UserSummary,
 } from './types.ts';
 
 export class ApiError extends Error {
@@ -17,6 +11,8 @@ export class ApiError extends Error {
   }
 }
 
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -26,6 +22,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
+    // App.tsx shows the login page when a login ends while the app is open.
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('login-ended'));
     const message = data?.error ?? 'The backend is not responding. Check that it is running on port 4000.';
     throw new ApiError(message, response.status);
   }
@@ -64,3 +62,14 @@ export const logout = () =>
 export const getMe = () => request<User>('/auth/me');
 
 export const listRuns = () => request<RunSummary[]>('/runs');
+
+export const listProjects = () => request<Project[]>('/projects');
+export const createProject = (body: ProjectInput) =>
+  request<Project>('/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+export const deleteProject = (id: string) => request<{ ok: boolean }>(`/projects/${id}`, { method: 'DELETE' });
+
+export const listUsers = () => request<UserSummary[]>('/users');

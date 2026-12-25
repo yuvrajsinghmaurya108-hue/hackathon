@@ -51,7 +51,7 @@ export interface PageSummary {
   errors: string[];
 }
 
-export type AiSource = 'openai' | 'mock';
+export type AiSource = 'gemini' | 'openai' | 'mock';
 export type RunStage = 'exploring' | 'planning' | 'testing' | 'reviewing' | 'done';
 
 export interface Run {
@@ -75,6 +75,7 @@ export interface Run {
 export interface StartRunInput {
   url: string;
   objective: string;
+  projectId?: string;
 }
 
 export interface Health {
@@ -112,4 +113,21 @@ export interface RunSummary {
   passed: number;
   failed: number;
   blocked: number;
+  startedBy: string | null;
+  project: string | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  createdAt: string;
+}
+
+export type ProjectInput = Pick<Project, 'name' | 'url' | 'description'>;
+
+export interface UserSummary extends User {
+  createdAt: string;
+  runs: number;
 }
