@@ -16,6 +16,7 @@ export const config = {
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean),
   showBrowser: env.SHOW_BROWSER === 'true',
+  databaseUrl: env.DATABASE_URL?.trim() || '',
   runsDir: path.join(root, 'runs'),
   maxPages: 4,
   maxTests: 8,
