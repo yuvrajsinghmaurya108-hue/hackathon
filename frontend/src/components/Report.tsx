@@ -1,5 +1,4 @@
 import type { Run, TestStatus } from '../types.ts';
-import type { Run, TestStatus } from '../../../shared/types.ts';
 import ResultRow from './ResultRow.tsx';
 
 const count = (run: Run, status: TestStatus) => run.results.filter((result) => result.status === status).length;

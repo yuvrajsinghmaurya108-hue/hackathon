@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import type { AiSource, TestResult } from '../../../shared/types.ts';
 import { screenshotUrl } from '../api.ts';
-
-interface Props {
-  result: TestResult;
-  runId: string;
-  suggestionSource: AiSource | null;
-}
 import type { AiSource, TestResult } from '../types.ts';
 
 interface Props {

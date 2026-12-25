@@ -5,11 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import type { BrowserContext } from 'playwright';
-import type { BrowserContext } from 'playwright';
-import type { TestStatus } from '../../shared/types.ts';
 import { withBrowser } from '../services/browser.ts';
 import { runScenario } from '../services/runner.ts';
-import { prepareScenarios, type Action, type Step } from '../services/scenarios.ts';
+import { prepareScenarios } from '../services/scenarios.ts';
 import type { Action, Step, TestStatus } from '../types.ts';
 
 const START = 'https://example.com/';

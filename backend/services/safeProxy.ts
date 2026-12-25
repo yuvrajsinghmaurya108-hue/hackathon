@@ -1,7 +1,6 @@
 import http from 'node:http';
-import net, { type AddressInfo } from 'node:net';
+import net from 'node:net';
 import type { AddressInfo } from 'node:net';
-import type { Duplex } from 'node:stream';
 import { resolvePublicHost } from './urlPolicy.ts';
 
 /**
@@ -9,12 +8,7 @@ import { resolvePublicHost } from './urlPolicy.ts';
  * every connection and connects to that exact address, so redirects, page
  * scripts and DNS changes cannot reach the private network.
  */
-export interface SafeProxy {
-  url: string;
-  close(): Promise<void>;
-}
-
-export async function startSafeProxy(): Promise<SafeProxy> {
+export async function startSafeProxy() {
   const sockets = new Set<net.Socket>();
 
   const server = http.createServer(async (req, res) => {

@@ -50,8 +50,3 @@ export async function resolvePublicHost(hostname: string): Promise<string> {
   }
   return (addresses.find(({ address }) => ipaddr.IPv4.isValid(address)) ?? addresses[0]).address;
 }
-
-/** The first line of an error message. Playwright adds long logs after it. */
-export function errorSummary(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).split('\n')[0];
-}

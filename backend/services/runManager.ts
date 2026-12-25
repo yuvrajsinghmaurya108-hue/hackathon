@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Run, StartRunRequest } from '../../shared/types.ts';
 import { config } from '../config.ts';
 import type { Run, StartRunInput } from '../types.ts';
 import { generateScenarios, suggestFixes } from './ai/index.ts';

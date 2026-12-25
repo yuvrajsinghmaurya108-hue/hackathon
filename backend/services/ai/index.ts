@@ -1,9 +1,7 @@
 import { APIError } from 'openai';
-import type { AiSource } from '../../../shared/types.ts';
 import { config } from '../../config.ts';
-import { mockProvider } from './mockProvider.ts';
-import { openaiProvider } from './openaiProvider.ts';
-import type { AiProvider, PlanInput, ReviewInput } from './types.ts';
+import * as mock from './mockProvider.ts';
+import * as openai from './openaiProvider.ts';
 import type { AiSource } from '../../types.ts';
 import { errorMessage } from '../errors.ts';
 import type { AiProvider, PlanInput, ReviewInput } from './provider.ts';

@@ -1,32 +1,8 @@
 import type { Browser } from 'playwright';
-import type { Browser } from 'playwright';
 import { config } from '../config.ts';
 import { newContext } from './browser.ts';
 import { firstLine } from './errors.ts';
-import { UserError, errorSummary, parseApprovedUrl } from './urlPolicy.ts';
-
-interface PageControl {
-  selector: string;
-}
-
-/** What the page itself reports. */
-interface PageContent {
-  title: string;
-  heading: string;
-  text: string;
-  links: (PageControl & { text: string; href: string })[];
-  buttons: (PageControl & { text: string })[];
-  fields: (PageControl & { type: string; label: string; required: boolean })[];
-  brokenImages: number;
-}
-
-export interface PageData extends PageContent {
-  url: string;
-  status: number | null;
-  errors: string[];
-}
-
-type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+import { UserError, parseApprovedUrl } from './urlPolicy.ts';
 
 /** What the explorer learned about one page. */
 export interface ExploredPage extends ReturnType<typeof readPage> {
@@ -36,7 +12,7 @@ export interface ExploredPage extends ReturnType<typeof readPage> {
 }
 
 /** Runs inside the page: lists visible controls, each with a unique CSS selector. */
-function readPage(): PageContent {
+function readPage() {
   const visible = (el: Element) => {
     const box = el.getBoundingClientRect();
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -74,7 +50,7 @@ function readPage(): PageContent {
     })),
     fields: list('input:not([type=hidden], [type=submit], [type=button]), select, textarea', 25, (el: HTMLInputElement) => ({
       type: el.type,
-      label: clean(el.labels?.[0]?.innerText || el.ariaLabel || ('placeholder' in el ? el.placeholder : '') || el.name),
+      label: clean(el.labels?.[0]?.innerText || el.ariaLabel || el.placeholder || el.name),
       required: el.required,
     })),
     brokenImages: [...document.images].filter((img) => img.complete && img.src && !img.naturalWidth).length,

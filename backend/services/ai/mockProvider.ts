@@ -1,7 +1,3 @@
-import type { PageData } from '../explorer.ts';
-import type { Action, RawScenario, Step } from '../scenarios.ts';
-import type { AiProvider } from './types.ts';
-
 // Demo mode: test templates and rules, with no AI. The tests still run for real.
 
 import type { Action, ScenarioDraft, Step } from '../../types.ts';
@@ -123,7 +119,7 @@ export async function generateScenarios({ url, pages }: PlanInput): Promise<Scen
     /(^|\.)saucedemo\.com$/.test(new URL(url).hostname) &&
     pages[0].fields.some(({ selector }) => selector === '#user-name');
   return isSauceLogin ? sauceDemo(url) : generic(url, pages);
-};
+}
 
 const RULES: [RegExp, string][] = [
   [/HTTP 4\d\d/, 'Check that the page exists and that the link and access rules are correct.'],
@@ -144,6 +140,4 @@ export async function suggestFixes({ failures }: ReviewInput): Promise<Suggestio
         ? 'A step could not be carried out. Check the screenshot to see whether the test or the website needs a fix.'
         : (RULES.find(([pattern]) => pattern.test(error ?? ''))?.[1] ?? 'Repeat the steps by hand and check the browser console.'),
   }));
-};
-
-export const mockProvider: AiProvider = { generateScenarios, suggestFixes };
+}

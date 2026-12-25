@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import { withBrowser } from '../services/browser.ts';
 import { isApprovedHost, isPublicAddress, parseApprovedUrl, resolvePublicHost } from '../services/urlPolicy.ts';

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { Health } from '../../shared/types.ts';
 import { getHealth } from './api.ts';
 import Dashboard from './pages/Dashboard.tsx';
 import type { Health } from './types.ts';

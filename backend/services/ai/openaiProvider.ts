@@ -2,13 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import OpenAI from 'openai';
 import type { ResponseInputContent } from 'openai/resources/responses/responses';
-import type { ResponseInputContent } from 'openai/resources/responses/responses';
 import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { config } from '../../config.ts';
 import type { ScenarioDraft } from '../../types.ts';
 import { planSchema } from '../scenarios.ts';
-import type { AiProvider } from './types.ts';
 import type { PlanInput, ReviewInput, Suggestion } from './provider.ts';
 
 let client: OpenAI | undefined;
@@ -74,7 +72,7 @@ export async function generateScenarios({ url, objective, pages }: PlanInput): P
   const text = `Start URL: ${url}\nObjective: ${objective}\n\nSite data:\n${JSON.stringify(pages)}`;
   const { scenarios } = await ask(PLANNER, [{ type: 'input_text', text }], planSchema, 'test_plan');
   return scenarios;
-};
+}
 
 export async function suggestFixes({ objective, failures, runDir }: ReviewInput): Promise<Suggestion[]> {
   const content: ResponseInputContent[] = [{ type: 'input_text', text: `Objective: ${objective}` }];
@@ -89,6 +87,4 @@ export async function suggestFixes({ objective, failures, runDir }: ReviewInput)
     }
   }
   return (await ask(REVIEWER, content, suggestionSchema, 'fix_suggestions')).suggestions;
-};
-
-export const openaiProvider: AiProvider = { generateScenarios, suggestFixes };
+}

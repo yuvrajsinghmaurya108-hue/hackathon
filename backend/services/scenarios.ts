@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { config } from '../config.ts';
 import type { Action, Scenario, ScenarioDraft, Step } from '../types.ts';
 import { errorMessage } from './errors.ts';
-import { errorSummary, parseApprovedUrl } from './urlPolicy.ts';
+import { parseApprovedUrl } from './urlPolicy.ts';
 
 export const ACTIONS = [
   'goto', 'click', 'fill', 'select', 'press',
@@ -25,10 +25,6 @@ export const planSchema = z.object({
     }),
   ),
 });
-
-export type RawScenario = z.infer<typeof planSchema>['scenarios'][number];
-export type Step = RawScenario['steps'][number];
-export type Scenario = RawScenario & { id: string };
 
 /**
  * Keeps only scenarios that are safe and able to prove something: complete

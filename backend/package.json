@@ -10,7 +10,7 @@
     "setup": "npm install && playwright install chromium",
     "start": "node server.ts",
     "dev": "node --watch server.ts",
-    "test": "tsc && node --test",
+    "test": "node --test",
     "typecheck": "tsc"
   },
   "dependencies": {

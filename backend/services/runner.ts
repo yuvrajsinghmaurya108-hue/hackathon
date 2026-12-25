@@ -1,13 +1,11 @@
 import path from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright';
-import type { Browser, BrowserContext, Page } from 'playwright';
-import type { StepResult, TestResult, TestStatus } from '../../shared/types.ts';
 import { config } from '../config.ts';
 import { newContext } from './browser.ts';
 import type { Scenario, Step, StepResult, TestResult, TestStatus } from '../types.ts';
 import { firstLine } from './errors.ts';
-import { describeStep, isCheck, type Scenario, type Step } from './scenarios.ts';
-import { errorSummary, parseApprovedUrl } from './urlPolicy.ts';
+import { describeStep, isCheck } from './scenarios.ts';
+import { parseApprovedUrl } from './urlPolicy.ts';
 
 /** The website did not do what the test expected. */
 class CheckFailed extends Error {}
