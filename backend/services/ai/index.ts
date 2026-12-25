@@ -1,33 +1,48 @@
-import { config } from '../../config.js';
-import * as mock from './mockProvider.js';
-import * as openai from './openaiProvider.js';
+import { APIError } from 'openai';
+import type { AiSource } from '../../../shared/types.ts';
+import { config } from '../../config.ts';
+import { mockProvider } from './mockProvider.ts';
+import { openaiProvider } from './openaiProvider.ts';
+import type { AiProvider, PlanInput, ReviewInput } from './types.ts';
+import type { AiSource } from '../../types.ts';
+import { errorMessage } from '../errors.ts';
+import type { AiProvider, PlanInput, ReviewInput } from './provider.ts';
+
+interface AiAnswer<T> {
+  source: AiSource;
+  result: T;
+  warning?: string;
+}
 
 /**
- * A provider exports two functions:
- *   generateScenarios({ url, objective, pages }) -> [scenario]
- *   suggestFixes({ objective, failures, runDir }) -> [{ id, suggestion }]
- * To add another AI provider, create a file with these and choose it here.
+ * To add another AI provider, create a file that exports the functions in
+ * AiProvider, add its name to AiSource in types.ts, and choose it here.
  */
-export const aiMode = config.openaiKey ? 'openai' : 'mock';
-const provider = aiMode === 'openai' ? openai : mock;
+export const aiMode: AiSource = config.openaiKey ? 'openai' : 'mock';
+const provider: AiProvider = aiMode === 'openai' ? openai : mock;
 
 /** Calls the provider and falls back to demo mode, reporting which one answered. */
-async function callWithFallback(method, input) {
+async function callWithFallback<T>(
+  task: string,
+  call: (provider: AiProvider) => Promise<T>,
+): Promise<AiAnswer<T>> {
   if (provider !== mock) {
     try {
-      return { source: aiMode, result: await provider[method](input) };
+      return { source: aiMode, result: await call(provider) };
     } catch (error) {
-      console.error(`AI ${method} failed:`, error.message);
-      const reason = error.status ? `HTTP ${error.status}` : error.name;
+      console.error(`AI ${task} failed:`, errorMessage(error));
+      const reason = error instanceof APIError && error.status ? `HTTP ${error.status}` : 'no usable answer';
       return {
         source: 'mock',
-        result: await mock[method](input),
+        result: await call(mock),
         warning: `The AI request failed (${reason}), so built-in templates were used. See the backend log.`,
       };
     }
   }
-  return { source: 'mock', result: await mock[method](input) };
+  return { source: 'mock', result: await call(mock) };
 }
 
-export const generateScenarios = (input) => callWithFallback('generateScenarios', input);
-export const suggestFixes = (input) => callWithFallback('suggestFixes', input);
+export const generateScenarios = (input: PlanInput) =>
+  callWithFallback('test planning', (ai) => ai.generateScenarios(input));
+export const suggestFixes = (input: ReviewInput) =>
+  callWithFallback('failure review', (ai) => ai.suggestFixes(input));

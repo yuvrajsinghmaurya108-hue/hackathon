@@ -1,25 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { config } from '../config.js';
-import { generateScenarios, suggestFixes } from './ai/index.js';
-import { withBrowser } from './browser.js';
-import { exploreSite } from './explorer.js';
-import { runScenario } from './runner.js';
-import { prepareScenarios } from './scenarios.js';
-import { UserError, parseApprovedUrl, resolvePublicHost } from './urlPolicy.js';
+import type { Run, StartRunRequest } from '../../shared/types.ts';
+import { config } from '../config.ts';
+import type { Run, StartRunInput } from '../types.ts';
+import { generateScenarios, suggestFixes } from './ai/index.ts';
+import { withBrowser } from './browser.ts';
+import { errorMessage } from './errors.ts';
+import { exploreSite } from './explorer.ts';
+import { runScenario } from './runner.ts';
+import { prepareScenarios } from './scenarios.ts';
+import { UserError, parseApprovedUrl, resolvePublicHost } from './urlPolicy.ts';
 
-const runs = new Map();
-let activeRun = null;
+const runs = new Map<string, Run>();
+let activeRun: Run | null = null;
 
-export const getRun = (id) => runs.get(id);
+export const getRun = (id: string): Run | undefined => runs.get(id);
 
-export async function startRun({ url: input, objective }) {
+export async function startRun({ url: input, objective }: StartRunInput): Promise<Run> {
   const url = parseApprovedUrl(input);
   await resolvePublicHost(url.hostname);
   if (activeRun) throw new UserError('Another test run is in progress. Wait for it to finish.');
 
-  const run = {
+  const run: Run = {
     id: randomUUID(),
     url: url.href,
     objective,
@@ -36,16 +39,19 @@ export async function startRun({ url: input, objective }) {
     warnings: [],
     error: null,
   };
-  if (runs.size >= 20) runs.delete(runs.keys().next().value);
+  const oldest = runs.keys().next().value;
+  if (oldest && runs.size >= 20) runs.delete(oldest);
   runs.set(run.id, run);
   activeRun = run;
   execute(run, url).finally(() => { activeRun = null; });
   return run;
 }
 
-async function execute(run, url) {
+async function execute(run: Run, url: URL): Promise<void> {
   const runDir = path.join(config.runsDir, run.id);
-  const log = (message) => run.log.push({ time: new Date().toISOString(), message });
+  const log = (message: string) => {
+    run.log.push({ time: new Date().toISOString(), message });
+  };
 
   try {
     await mkdir(runDir, { recursive: true });
@@ -100,6 +106,6 @@ async function execute(run, url) {
   run.stage = 'done';
   run.finishedAt = new Date().toISOString();
   await writeFile(path.join(runDir, 'report.json'), JSON.stringify(run, null, 2)).catch((error) =>
-    console.error('Could not save the report:', error.message),
+    console.error('Could not save the report:', errorMessage(error)),
   );
 }

@@ -1,31 +1,41 @@
 import http from 'node:http';
-import net from 'node:net';
-import { resolvePublicHost } from './urlPolicy.js';
+import net, { type AddressInfo } from 'node:net';
+import type { AddressInfo } from 'node:net';
+import type { Duplex } from 'node:stream';
+import { resolvePublicHost } from './urlPolicy.ts';
 
 /**
  * All browser traffic goes through this local proxy. It checks the address of
  * every connection and connects to that exact address, so redirects, page
  * scripts and DNS changes cannot reach the private network.
  */
-export async function startSafeProxy() {
-  const sockets = new Set();
+export interface SafeProxy {
+  url: string;
+  close(): Promise<void>;
+}
+
+export async function startSafeProxy(): Promise<SafeProxy> {
+  const sockets = new Set<net.Socket>();
 
   const server = http.createServer(async (req, res) => {
     try {
-      const url = new URL(req.url);
+      const url = new URL(req.url ?? '');
       if (url.protocol !== 'http:' || url.port) throw new Error('Blocked');
       const address = await resolvePublicHost(url.hostname);
-      const headers = { ...req.headers, host: url.host };
+      const headers: http.OutgoingHttpHeaders = { ...req.headers, host: url.host };
       delete headers['proxy-connection'];
       const upstream = http.request(
         { host: address, port: 80, method: req.method, path: url.pathname + url.search, headers },
         (reply) => {
-          res.writeHead(reply.statusCode, reply.headers);
+          res.writeHead(reply.statusCode ?? 502, reply.headers);
           reply.on('error', () => res.destroy());
           reply.pipe(res);
         },
       );
-      upstream.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
+      upstream.on('error', () => {
+        if (res.headersSent) res.destroy();
+        else res.writeHead(502).end();
+      });
       res.on('close', () => upstream.destroy());
       req.pipe(upstream);
     } catch {
@@ -62,16 +72,16 @@ export async function startSafeProxy() {
     socket.on('close', () => sockets.delete(socket));
   });
 
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+    server.listen(0, '127.0.0.1', () => resolve());
   });
 
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     close: () =>
-      new Promise((resolve) => {
-        server.close(resolve);
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
         for (const socket of sockets) socket.destroy();
       }),
   };

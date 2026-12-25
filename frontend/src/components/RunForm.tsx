@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
+import type { Health, StartRunInput } from '../types.ts';
 
-export default function RunForm({ health, busy, onStart }) {
+interface Props {
+  health: Health | null;
+  busy: boolean;
+  onStart: (values: StartRunInput) => void;
+}
+
+export default function RunForm({ health, busy, onStart }: Props) {
   const [url, setUrl] = useState('https://www.saucedemo.com');
   const [objective, setObjective] = useState(
     'Test login and checkout. Use standard_user and problem_user with the password secret_sauce.',
   );
 
-  function submit(event) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     onStart({ url, objective });
   }
@@ -29,10 +36,10 @@ export default function RunForm({ health, busy, onStart }) {
         <label htmlFor="objective">Testing objective</label>
         <textarea
           id="objective"
-          rows="3"
+          rows={3}
           required
-          minLength="5"
-          maxLength="1000"
+          minLength={5}
+          maxLength={1000}
           value={objective}
           onChange={(e) => setObjective(e.target.value)}
           disabled={busy}

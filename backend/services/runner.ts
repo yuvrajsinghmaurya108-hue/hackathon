@@ -1,33 +1,41 @@
 import path from 'node:path';
-import { config } from '../config.js';
-import { newContext } from './browser.js';
-import { describeStep, isCheck } from './scenarios.js';
-import { parseApprovedUrl } from './urlPolicy.js';
+import type { Browser, BrowserContext, Page } from 'playwright';
+import type { Browser, BrowserContext, Page } from 'playwright';
+import type { StepResult, TestResult, TestStatus } from '../../shared/types.ts';
+import { config } from '../config.ts';
+import { newContext } from './browser.ts';
+import type { Scenario, Step, StepResult, TestResult, TestStatus } from '../types.ts';
+import { firstLine } from './errors.ts';
+import { describeStep, isCheck, type Scenario, type Step } from './scenarios.ts';
+import { errorSummary, parseApprovedUrl } from './urlPolicy.ts';
 
 /** The website did not do what the test expected. */
 class CheckFailed extends Error {}
 
-const short = (text, max = 200) => (text.length > max ? `${text.slice(0, max)}…` : text);
+const short = (text: string, max = 200) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 /** Reads a value repeatedly until it is accepted or the step times out. */
-async function waitFor(read, accept, explain) {
+async function waitFor<T>(
+  read: () => T | Promise<T>,
+  accept: (value: T) => boolean,
+  explain: (value: T) => string,
+): Promise<void> {
   const deadline = Date.now() + config.stepTimeoutMs;
-  let last;
-  let readError;
-  do {
+  while (true) {
+    let problem: string;
     try {
-      last = await read();
-      readError = undefined;
-      if (accept(last)) return;
+      const value = await read();
+      if (accept(value)) return;
+      problem = explain(value);
     } catch (error) {
-      readError = error;
+      problem = `Could not read the page: ${firstLine(error)}`;
     }
+    if (Date.now() >= deadline) throw new CheckFailed(problem);
     await new Promise((resolve) => setTimeout(resolve, 150));
-  } while (Date.now() < deadline);
-  throw new CheckFailed(readError ? `Could not read the page: ${readError.message.split('\n')[0]}` : explain(last));
+  }
 }
 
-async function runStep(page, { action, target, value }) {
+async function runStep(page: Page, { action, target, value }: Step): Promise<void> {
   const timeout = config.stepTimeoutMs;
   const element = () => page.locator(target).first();
   const read = { timeout: 1_000 };
@@ -81,8 +89,6 @@ async function runStep(page, { action, target, value }) {
         (broken) => broken.length === 0,
         (broken) => `${broken.length} image(s) did not load: ${short(broken.join(', '))}`,
       );
-    default:
-      throw new Error(`Unknown action: ${action}`);
   }
 }
 
@@ -92,14 +98,19 @@ async function runStep(page, { action, target, value }) {
  *   failed  - a check was false, or a page returned an HTTP error
  *   blocked - a step could not be carried out, so nothing was proved
  */
-export async function runScenario(browser, scenario, runDir, { prepareContext } = {}) {
+export async function runScenario(
+  browser: Browser,
+  scenario: Scenario,
+  runDir: string,
+  { prepareContext }: { prepareContext?: (context: BrowserContext) => Promise<unknown> } = {},
+): Promise<TestResult> {
   const started = Date.now();
   const context = await newContext(browser);
-  const steps = scenario.steps.map((step) => ({ description: describeStep(step), status: 'not run' }));
-  const consoleErrors = [];
-  let status = 'blocked';
-  let error = null;
-  let screenshot = null;
+  const steps: StepResult[] = scenario.steps.map((step) => ({ description: describeStep(step), status: 'not run' }));
+  const consoleErrors: string[] = [];
+  let status: TestStatus = 'blocked';
+  let error: string | null = null;
+  let screenshot: string | null = null;
   let timedOut = false;
   let index = 0;
 
@@ -112,7 +123,9 @@ export async function runScenario(browser, scenario, runDir, { prepareContext } 
     await prepareContext?.(context);
     const page = await context.newPage();
     page.on('pageerror', (err) => consoleErrors.push(short(err.message)));
-    page.on('console', (msg) => msg.type() === 'error' && consoleErrors.push(short(msg.text())));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(short(msg.text()));
+    });
 
     try {
       for (; index < scenario.steps.length; index++) {
@@ -126,7 +139,7 @@ export async function runScenario(browser, scenario, runDir, { prepareContext } 
       steps[index].status = status;
       error = timedOut
         ? `The test took longer than ${config.testTimeoutMs / 1000} seconds.`
-        : `Step ${index + 1} (${steps[index].description}): ${err.message.split('\n')[0]}`;
+        : `Step ${index + 1} (${steps[index].description}): ${firstLine(err)}`;
       const file = `${scenario.id}.png`;
       await page
         .screenshot({ path: path.join(runDir, file), timeout: 5_000 })
@@ -134,7 +147,7 @@ export async function runScenario(browser, scenario, runDir, { prepareContext } 
         .catch(() => {});
     }
   } catch (err) {
-    error = `The browser session could not start: ${err.message.split('\n')[0]}`;
+    error = `The browser session could not start: ${firstLine(err)}`;
   } finally {
     clearTimeout(timer);
     await context.close().catch(() => {});

@@ -4,20 +4,24 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { withBrowser } from '../services/browser.js';
-import { runScenario } from '../services/runner.js';
-import { prepareScenarios } from '../services/scenarios.js';
+import type { BrowserContext } from 'playwright';
+import type { BrowserContext } from 'playwright';
+import type { TestStatus } from '../../shared/types.ts';
+import { withBrowser } from '../services/browser.ts';
+import { runScenario } from '../services/runner.ts';
+import { prepareScenarios, type Action, type Step } from '../services/scenarios.ts';
+import type { Action, Step, TestStatus } from '../types.ts';
 
 const START = 'https://example.com/';
 const HTML = `<title>Shop</title><input id="good"><input id="bad" oninput="this.value=''">
   <button onclick="document.querySelector('p').textContent='Saved'">Save</button><p></p><a href="https://elsewhere.test/">Out</a>`;
 
-let dir;
+let dir: string;
 before(async () => { dir = await mkdtemp(path.join(os.tmpdir(), 'testpilot-')); });
 after(() => rm(dir, { recursive: true, force: true }));
 
-const s = (action, target = '', value = '') => ({ action, target, value });
-const prepareContext = (context) =>
+const s = (action: Action, target = '', value = ''): Step => ({ action, target, value });
+const prepareContext = (context: BrowserContext) =>
   context.route('**/*', (route) =>
     route.fulfill(
       route.request().url().endsWith('/missing')
@@ -26,7 +30,7 @@ const prepareContext = (context) =>
     ));
 
 test('results reflect what really happened', async () => {
-  const cases = [
+  const cases: [TestStatus, Step[]][] = [
     ['passed', [s('goto', START), s('fill', '#good', 'hi'), s('expectValue', '#good', 'hi'), s('click', 'button'), s('expectText', '', 'saved')]],
     ['failed', [s('goto', START), s('fill', '#bad', 'hi'), s('expectValue', '#bad', 'hi')]],
     ['failed', [s('goto', `${START}missing`), s('expectText', '', 'Not found')]],
@@ -36,15 +40,15 @@ test('results reflect what really happened', async () => {
   ];
   await withBrowser(async (browser) => {
     const results = await Promise.all(
-      cases.map(([, steps], i) => runScenario(browser, { id: `T${i}`, name: 'x', steps }, dir, { prepareContext })),
+      cases.map(([, steps], i) => runScenario(browser, { id: `T${i}`, name: 'x', description: '', expectedResult: '', steps }, dir, { prepareContext })),
     );
     results.forEach((result, i) => assert.equal(result.status, cases[i][0], `case ${i}: ${result.error}`));
-    assert.ok(existsSync(path.join(dir, results[1].screenshot)));
+    assert.ok(existsSync(path.join(dir, results[1].screenshot!)));
   });
 });
 
 test('unusable scenarios are rejected before running', () => {
-  const make = (steps) => ({ name: 'x', description: '', expectedResult: '', steps });
+  const make = (steps: Step[]) => ({ name: 'x', description: '', expectedResult: '', steps });
   const { scenarios, rejected } = prepareScenarios(
     [
       make([s('click', 'button')]),

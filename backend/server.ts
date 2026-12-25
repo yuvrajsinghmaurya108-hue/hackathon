@@ -1,28 +1,37 @@
-import express from 'express';
-import { config } from './config.js';
-import { runsRouter } from './routes/runs.js';
-import { aiMode } from './services/ai/index.js';
-import { UserError } from './services/urlPolicy.js';
+import express, { type ErrorRequestHandler } from 'express';
+import { config } from './config.ts';
+import { runsRouter } from './routes/runs.ts';
+import { aiMode } from './services/ai/index.ts';
+import { UserError } from './services/urlPolicy.ts';
+import type { Health } from './types.ts';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '20kb' }));
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, aiMode, allowedHosts: config.allowedHosts });
+  const health: Health = { ok: true, aiMode, allowedHosts: config.allowedHosts };
+  res.json(health);
 });
 app.use('/api/runs', runsRouter);
 app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
 
-app.use((error, req, res, next) => {
-  if (error instanceof UserError) return res.status(400).json({ error: error.message });
-  if (error.status >= 400 && error.status < 500) return res.status(error.status).json({ error: 'Invalid request.' });
+const handleError: ErrorRequestHandler = (error, req, res, next) => {
+  if (error instanceof UserError) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+  if (error.status >= 400 && error.status < 500) {
+    res.status(error.status).json({ error: 'Invalid request.' });
+    return;
+  }
   console.error(error);
   res.status(500).json({ error: 'Something went wrong in the backend. See its log.' });
-});
+};
+app.use(handleError);
 
 // Listens on this computer only: anyone who can reach the API can start browser runs.
-app.listen(config.port, '127.0.0.1', (error) => {
+app.listen(config.port, '127.0.0.1', (error?: Error) => {
   if (error) {
     console.error(`Could not start on port ${config.port}: ${error.message}`);
     process.exit(1);

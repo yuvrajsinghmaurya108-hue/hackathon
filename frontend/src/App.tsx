@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { getHealth } from './api.js';
-import Dashboard from './pages/Dashboard.jsx';
+import type { Health } from '../../shared/types.ts';
+import { getHealth } from './api.ts';
+import Dashboard from './pages/Dashboard.tsx';
+import type { Health } from './types.ts';
 
 export default function App() {
-  const [health, setHealth] = useState(null);
+  const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    let timer;
+    let timer: number | undefined;
     let stopped = false;
     const check = () =>
       getHealth()
@@ -19,7 +21,7 @@ export default function App() {
         .catch(() => {
           if (stopped) return;
           setOffline(true);
-          timer = setTimeout(check, 3000);
+          timer = window.setTimeout(check, 3000);
         });
     check();
     return () => {

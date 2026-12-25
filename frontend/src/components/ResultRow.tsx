@@ -1,8 +1,22 @@
 import { useState } from 'react';
-import { screenshotUrl } from '../api.js';
+import type { AiSource, TestResult } from '../../../shared/types.ts';
+import { screenshotUrl } from '../api.ts';
 
-export default function ResultRow({ result, runId, suggestionSource }) {
-  const [toggled, setToggled] = useState(null);
+interface Props {
+  result: TestResult;
+  runId: string;
+  suggestionSource: AiSource | null;
+}
+import type { AiSource, TestResult } from '../types.ts';
+
+interface Props {
+  result: TestResult;
+  runId: string;
+  suggestionSource: AiSource | null;
+}
+
+export default function ResultRow({ result, runId, suggestionSource }: Props) {
+  const [toggled, setToggled] = useState<boolean | null>(null);
   const open = toggled ?? result.status === 'failed'; // failures start open
   const detailsId = `details-${result.id}`;
 
@@ -22,7 +36,7 @@ export default function ResultRow({ result, runId, suggestionSource }) {
       </tr>
       {open && (
         <tr className="details" id={detailsId}>
-          <td colSpan="5">
+          <td colSpan={5}>
             <div className="details-grid">
               <div>
                 <p>{result.description}</p>

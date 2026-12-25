@@ -1,8 +1,10 @@
-import ResultRow from './ResultRow.jsx';
+import type { Run, TestStatus } from '../types.ts';
+import type { Run, TestStatus } from '../../../shared/types.ts';
+import ResultRow from './ResultRow.tsx';
 
-const count = (run, status) => run.results.filter((result) => result.status === status).length;
+const count = (run: Run, status: TestStatus) => run.results.filter((result) => result.status === status).length;
 
-export default function Report({ run }) {
+export default function Report({ run }: { run: Run }) {
   const finished = run.status !== 'running';
   const blocked = count(run, 'blocked');
 

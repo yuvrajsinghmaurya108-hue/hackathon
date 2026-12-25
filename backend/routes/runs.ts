@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
-import { config } from '../config.js';
-import { getRun, startRun } from '../services/runManager.js';
-import { UserError } from '../services/urlPolicy.js';
+import { config } from '../config.ts';
+import { getRun, startRun } from '../services/runManager.ts';
+import { UserError } from '../services/urlPolicy.ts';
 
 const requestSchema = z.object({
   url: z.string().trim().min(1, 'Enter a website URL.').max(2000, 'The URL is too long.'),
@@ -26,6 +26,6 @@ runsRouter.get('/:id', (req, res) => {
 
 runsRouter.get('/:id/screenshots/:file', (req, res) => {
   const result = getRun(req.params.id)?.results.find(({ screenshot }) => screenshot === req.params.file);
-  if (!result) return res.status(404).json({ error: 'Screenshot not found.' });
+  if (!result?.screenshot) return res.status(404).json({ error: 'Screenshot not found.' });
   res.sendFile(result.screenshot, { root: path.join(config.runsDir, req.params.id) });
 });

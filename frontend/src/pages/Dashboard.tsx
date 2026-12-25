@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { getRun, startRun } from '../api.js';
-import Progress from '../components/Progress.jsx';
-import Report from '../components/Report.jsx';
-import RunForm from '../components/RunForm.jsx';
+import { ApiError, getRun, startRun } from '../api.ts';
+import Progress from '../components/Progress.tsx';
+import Report from '../components/Report.tsx';
+import RunForm from '../components/RunForm.tsx';
+import type { Health, Run, StartRunInput } from '../types.ts';
 
-export default function Dashboard({ health }) {
-  const [run, setRun] = useState(null);
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
+
+export default function Dashboard({ health }: { health: Health | null }) {
+  const [run, setRun] = useState<Run | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
 
@@ -14,7 +17,7 @@ export default function Dashboard({ health }) {
 
   useEffect(() => {
     if (!runId || !running) return;
-    let timer;
+    let timer: number | undefined;
     let stopped = false;
     const poll = async () => {
       try {
@@ -25,13 +28,13 @@ export default function Dashboard({ health }) {
         if (latest.status !== 'running') return;
       } catch (err) {
         if (stopped) return;
-        setError(err.message);
-        if (err.status === 404) {
+        setError(messageOf(err));
+        if (err instanceof ApiError && err.status === 404) {
           setRun(null);
           return;
         }
       }
-      timer = setTimeout(poll, 1000);
+      timer = window.setTimeout(poll, 1000);
     };
     poll();
     return () => {
@@ -40,14 +43,14 @@ export default function Dashboard({ health }) {
     };
   }, [runId, running]);
 
-  async function handleStart(values) {
+  async function handleStart(values: StartRunInput) {
     setStarting(true);
     setError('');
     setRun(null);
     try {
       setRun(await startRun(values));
     } catch (err) {
-      setError(err.message);
+      setError(messageOf(err));
     } finally {
       setStarting(false);
     }

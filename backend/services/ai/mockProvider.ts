@@ -1,17 +1,25 @@
+import type { PageData } from '../explorer.ts';
+import type { Action, RawScenario, Step } from '../scenarios.ts';
+import type { AiProvider } from './types.ts';
+
 // Demo mode: test templates and rules, with no AI. The tests still run for real.
 
-const step = (action, target = '', value = '') => ({ action, target, value });
+import type { Action, ScenarioDraft, Step } from '../../types.ts';
+import type { ExploredPage } from '../explorer.ts';
+import type { PlanInput, ReviewInput, Suggestion } from './provider.ts';
+
+const step = (action: Action, target = '', value = ''): Step => ({ action, target, value });
 
 const SAUCE_PASSWORD = 'secret_sauce'; // published on the Sauce Demo login page
 
-function sauceDemo(url) {
-  const login = (user, password = SAUCE_PASSWORD) => [
+function sauceDemo(url: string): ScenarioDraft[] {
+  const login = (user: string, password = SAUCE_PASSWORD) => [
     step('goto', url),
     step('fill', '#user-name', user),
     step('fill', '#password', password),
     step('click', '#login-button'),
   ];
-  const checkoutForm = (user) => [
+  const checkoutForm = (user: string) => [
     ...login(user),
     step('click', '#add-to-cart-sauce-labs-backpack'),
     step('click', '.shopping_cart_link'),
@@ -61,9 +69,9 @@ function sauceDemo(url) {
   ];
 }
 
-function generic(url, pages) {
+function generic(url: string, pages: ExploredPage[]): ScenarioDraft[] {
   const [home, ...others] = pages;
-  const scenarios = [];
+  const scenarios: ScenarioDraft[] = [];
 
   const control = home.fields[0] ?? home.buttons[0] ?? home.links[0];
   scenarios.push({
@@ -110,14 +118,14 @@ function generic(url, pages) {
   return scenarios;
 }
 
-export async function generateScenarios({ url, pages }) {
+export async function generateScenarios({ url, pages }: PlanInput): Promise<ScenarioDraft[]> {
   const isSauceLogin =
     /(^|\.)saucedemo\.com$/.test(new URL(url).hostname) &&
     pages[0].fields.some(({ selector }) => selector === '#user-name');
   return isSauceLogin ? sauceDemo(url) : generic(url, pages);
-}
+};
 
-const RULES = [
+const RULES: [RegExp, string][] = [
   [/HTTP 4\d\d/, 'Check that the page exists and that the link and access rules are correct.'],
   [/HTTP 5\d\d/, 'The server reported an error. Check the server log for the time of this test.'],
   [/image\(s\) did not load/, 'Check the image paths, and that the files were deployed.'],
@@ -128,12 +136,14 @@ const RULES = [
   [/longer than/, 'The test ran out of time. Check for slow requests or an endless loading state.'],
 ];
 
-export async function suggestFixes({ failures }) {
+export async function suggestFixes({ failures }: ReviewInput): Promise<Suggestion[]> {
   return failures.map(({ id, status, error }) => ({
     id,
     suggestion:
       status === 'blocked'
         ? 'A step could not be carried out. Check the screenshot to see whether the test or the website needs a fix.'
-        : (RULES.find(([pattern]) => pattern.test(error))?.[1] ?? 'Repeat the steps by hand and check the browser console.'),
+        : (RULES.find(([pattern]) => pattern.test(error ?? ''))?.[1] ?? 'Repeat the steps by hand and check the browser console.'),
   }));
-}
+};
+
+export const mockProvider: AiProvider = { generateScenarios, suggestFixes };

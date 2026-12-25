@@ -6,7 +6,7 @@ Enter a website URL and a testing objective. TestPilot AI explores the site, wri
 
 ## Setup
 
-You need Node.js 20.19+ or 22.12+.
+You need Node.js 22.18 or newer (check with `node -v`). Node runs the TypeScript backend directly, so it has no build step.
 
 ```
 git clone https://github.com/yuvrajsinghmaurya108-hue/hackathon.git
@@ -46,7 +46,7 @@ To use OpenAI, copy `backend/.env.example` to `backend/.env`, set `OPENAI_API_KE
 | `OPENAI_MODEL` | Model to use. It must support images and structured outputs. |
 | `ALLOWED_HOSTS` | Approved sites, separated by commas. `*` allows any public site. |
 | `SHOW_BROWSER` | `true` shows the browser while tests run. |
-| `PORT` | Backend port. If you change it, also change `frontend/vite.config.js`. |
+| `PORT` | Backend port. If you change it, also change `frontend/vite.config.ts`. |
 
 ## Demo
 
@@ -73,26 +73,27 @@ Playwright decides the result, not the AI.
 
 ```
 backend/
-  server.js             API server
-  config.js             settings
-  routes/runs.js        start a run, read a run, get a screenshot
+  server.ts             API server
+  config.ts             settings
+  types.ts              types shared with the frontend
+  routes/runs.ts        start a run, read a run, get a screenshot
   services/
-    runManager.js       explore, plan, test, review
-    explorer.js         reads pages
-    scenarios.js        test case format and validation
-    runner.js           runs test cases
-    urlPolicy.js        approved sites and private address checks
-    safeProxy.js        applies those checks to all browser traffic
-    browser.js          starts Chromium
+    runManager.ts       explore, plan, test, review
+    explorer.ts         reads pages
+    scenarios.ts        test case format and validation
+    runner.ts           runs test cases
+    urlPolicy.ts        approved sites and private address checks
+    safeProxy.ts        applies those checks to all browser traffic
+    browser.ts          starts Chromium
     ai/                 OpenAI provider, demo provider, fallback
   tests/
 frontend/src/
-  App.jsx, api.js, styles.css
-  pages/Dashboard.jsx
+  App.tsx, api.ts, styles.css
+  pages/Dashboard.tsx
   components/           form, progress, report
 ```
 
-Run the backend tests with `npm test` in `backend`.
+Run the backend tests with `npm test` in `backend`. Check types with `npm run typecheck` in either folder.
 
 ## Limitations
 
