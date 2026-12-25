@@ -1,67 +1,49 @@
 import { useEffect, useState } from 'react';
-import { ApiError, getRun, startRun } from '../api.ts';
-import Progress from '../components/Progress.tsx';
-import Report from '../components/Report.tsx';
+import { listProjects, messageOf, startRun } from '../api.ts';
 import RunForm from '../components/RunForm.tsx';
-import type { Health, Run, StartRunInput } from '../types.ts';
+import type { Health, Project, StartRunInput } from '../types.ts';
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
+interface Props {
+  health: Health | null;
+  hasProjects: boolean;
+  projectId?: string;
+}
 
-export default function Dashboard({ health }: { health: Health | null }) {
-  const [run, setRun] = useState<Run | null>(null);
+export default function Dashboard({ health, hasProjects, projectId }: Props) {
+  const [projects, setProjects] = useState<Project[] | null>(hasProjects ? null : []);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
 
-  const runId = run?.id;
-  const running = run?.status === 'running';
-
   useEffect(() => {
-    if (!runId || !running) return;
-    let timer: number | undefined;
+    if (!hasProjects) return;
     let stopped = false;
-    const poll = async () => {
-      try {
-        const latest = await getRun(runId);
+    listProjects()
+      .then((list) => !stopped && setProjects(list))
+      .catch((err) => {
         if (stopped) return;
-        setRun(latest);
-        setError('');
-        if (latest.status !== 'running') return;
-      } catch (err) {
-        if (stopped) return;
+        setProjects([]);
         setError(messageOf(err));
-        if (err instanceof ApiError && err.status === 404) {
-          setRun(null);
-          return;
-        }
-      }
-      timer = window.setTimeout(poll, 1000);
-    };
-    poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [runId, running]);
+      });
+    return () => { stopped = true; };
+  }, [hasProjects]);
 
   async function handleStart(values: StartRunInput) {
     setStarting(true);
     setError('');
-    setRun(null);
     try {
-      setRun(await startRun(values));
+      const run = await startRun(values);
+      window.location.hash = `/runs/${run.id}`;
     } catch (err) {
       setError(messageOf(err));
-    } finally {
       setStarting(false);
     }
   }
 
+  if (!projects) return <p className="muted" role="status">Loading</p>;
   return (
     <>
-      <RunForm health={health} busy={starting || running} onStart={handleStart} />
+      <RunForm health={health} busy={starting} projects={projects} projectId={projectId} onStart={handleStart} />
       {error && <p className="notice notice-bad" role="alert">{error}</p>}
-      {run && <Progress run={run} />}
-      {run && <Report run={run} />}
     </>
   );
 }

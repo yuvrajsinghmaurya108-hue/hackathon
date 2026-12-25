@@ -27,44 +27,43 @@ export default function ResultRow({ result, runId, suggestionSource }: Props) {
           </button>
         </td>
       </tr>
-      {open && (
-        <tr className="details" id={detailsId}>
-          <td colSpan={5}>
-            <div className="details-grid">
-              <div>
-                <p>{result.description}</p>
-                <p><strong>Expected:</strong> {result.expectedResult}</p>
-                {result.error && <p className="error"><strong>Actual:</strong> {result.error}</p>}
-                {result.suggestion && (
-                  <div className="suggestion">
-                    <strong>{suggestionSource === 'mock' ? 'Suggested fix (rule-based, not AI)' : 'Suggested fix (AI-generated)'}</strong>
-                    <p>{result.suggestion}</p>
-                    <small>This is a suggestion. Confirm the cause before changing code.</small>
-                  </div>
-                )}
-                <ol className="steps">
-                  {result.steps.map((step, i) => (
-                    <li key={i} className={`step-${step.status.replace(' ', '-')}`}>
-                      {step.description} <em>{step.status}</em>
-                    </li>
-                  ))}
-                </ol>
-                {result.consoleErrors.length > 0 && (
-                  <details>
-                    <summary>Browser console errors</summary>
-                    <ul>{result.consoleErrors.map((text, i) => <li key={i}>{text}</li>)}</ul>
-                  </details>
-                )}
-              </div>
-              {result.screenshot && (
-                <a href={screenshotUrl(runId, result.screenshot)} target="_blank" rel="noreferrer">
-                  <img src={screenshotUrl(runId, result.screenshot)} alt={`Page when "${result.name}" stopped`} />
-                </a>
+      {/* Closed details stay in the page, because the PDF shows them all. */}
+      <tr className={`details ${open ? '' : 'closed'}`} id={detailsId}>
+        <td colSpan={5}>
+          <div className="details-grid">
+            <div>
+              <p>{result.description}</p>
+              <p><strong>Expected:</strong> {result.expectedResult}</p>
+              {result.error && <p className="error"><strong>Actual:</strong> {result.error}</p>}
+              {result.suggestion && (
+                <div className="suggestion">
+                  <strong>{suggestionSource === 'mock' ? 'Suggested fix (rule-based, not AI)' : 'Suggested fix (AI-generated)'}</strong>
+                  <p>{result.suggestion}</p>
+                  <small>This is a suggestion. Confirm the cause before changing code.</small>
+                </div>
+              )}
+              <ol className="steps">
+                {result.steps.map((step, i) => (
+                  <li key={i} className={`step-${step.status.replace(' ', '-')}`}>
+                    {step.description} <em>{step.status}</em>
+                  </li>
+                ))}
+              </ol>
+              {result.consoleErrors.length > 0 && (
+                <details>
+                  <summary>Browser console errors</summary>
+                  <ul>{result.consoleErrors.map((text, i) => <li key={i}>{text}</li>)}</ul>
+                </details>
               )}
             </div>
-          </td>
-        </tr>
-      )}
+            {result.screenshot && (
+              <a href={screenshotUrl(runId, result.screenshot)} target="_blank" rel="noreferrer">
+                <img src={screenshotUrl(runId, result.screenshot)} alt={`Page when "${result.name}" stopped`} />
+              </a>
+            )}
+          </div>
+        </td>
+      </tr>
     </>
   );
 }

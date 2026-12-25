@@ -1,5 +1,5 @@
-import { APIError } from 'openai';
 import { config } from '../../config.ts';
+import * as gemini from './geminiProvider.ts';
 import * as mock from './mockProvider.ts';
 import * as openai from './openaiProvider.ts';
 import type { AiSource } from '../../types.ts';
@@ -16,8 +16,8 @@ interface AiAnswer<T> {
  * To add another AI provider, create a file that exports the functions in
  * AiProvider, add its name to AiSource in types.ts, and choose it here.
  */
-export const aiMode: AiSource = config.openaiKey ? 'openai' : 'mock';
-const provider: AiProvider = aiMode === 'openai' ? openai : mock;
+export const aiMode: AiSource = config.geminiKey ? 'gemini' : config.openaiKey ? 'openai' : 'mock';
+const provider: AiProvider = { gemini, openai, mock }[aiMode];
 
 /** Calls the provider and falls back to demo mode, reporting which one answered. */
 async function callWithFallback<T>(
@@ -29,7 +29,8 @@ async function callWithFallback<T>(
       return { source: aiMode, result: await call(provider) };
     } catch (error) {
       console.error(`AI ${task} failed:`, errorMessage(error));
-      const reason = error instanceof APIError && error.status ? `HTTP ${error.status}` : 'no usable answer';
+      const status = (error as { status?: number }).status;
+      const reason = status ? `HTTP ${status}` : 'no usable answer';
       return {
         source: 'mock',
         result: await call(mock),

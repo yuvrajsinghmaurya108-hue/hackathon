@@ -51,7 +51,7 @@ export interface PageSummary {
   errors: string[];
 }
 
-export type AiSource = 'openai' | 'mock';
+export type AiSource = 'gemini' | 'openai' | 'mock';
 export type RunStage = 'exploring' | 'planning' | 'testing' | 'reviewing' | 'done';
 
 export interface Run {
@@ -75,10 +75,59 @@ export interface Run {
 export interface StartRunInput {
   url: string;
   objective: string;
+  projectId?: string;
 }
 
 export interface Health {
   ok: boolean;
   aiMode: AiSource;
   allowedHosts: string[];
+}
+
+export type Role = 'ADMIN' | 'TESTER';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput extends LoginInput {
+  name: string;
+}
+
+export interface RunSummary {
+  id: string;
+  url: string;
+  objective: string;
+  status: Run['status'];
+  startedAt: string;
+  finishedAt: string | null;
+  planned: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  startedBy: string | null;
+  project: string | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  createdAt: string;
+}
+
+export type ProjectInput = Pick<Project, 'name' | 'url' | 'description'>;
+
+export interface UserSummary extends User {
+  createdAt: string;
+  runs: number;
 }
